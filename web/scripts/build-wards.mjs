@@ -1,11 +1,11 @@
-// Writes web/public/wards.json from outputs/ward_index.csv.
+// Writes web/public/wards.json from the saved ward index.
 // Same fields as flood_rag.service.ward_table, so the published map matches the API.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const csvPath = join(root, "outputs", "ward_index.csv");
+const csvPath = join(root, "future development material", "outputs", "ward_index.csv");
 
 const FACTORS = {
   pct_old_pipe: ["Older pipe", (v) => `${pyRound(v * 100)}% of sewer pipe is past the old-pipe age`],
