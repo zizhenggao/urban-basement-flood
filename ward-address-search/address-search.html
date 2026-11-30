@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find your ward</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142033;
+      --muted: #526074;
+      --line: #d7dee8;
+      --paper: #f4f7fb;
+      --card: #ffffff;
+      --blue: #0b5cab;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    p { line-height: 1.45; }
+    .lede { margin-top: 0; color: var(--muted); }
+    form { display: flex; gap: 8px; margin: 20px 0 12px; }
+    input {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font: inherit;
+    }
+    button, .choice {
+      border: 0;
+      border-radius: 8px;
+      background: var(--blue);
+      color: white;
+      font: inherit;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
+    .choice {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+    .choice:hover { border-color: var(--blue); }
+    .status { min-height: 1.4em; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 16px;
+    }
+    .card h2 { margin: 0 0 4px; }
+    .meta { color: var(--muted); margin: 0 0 14px; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+    .note { color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Find your ward</h1>
+    <p class="lede">Type a Toronto address. The page finds the point, checks which of the 25 city wards contains it, and shows a few numbers from the 2021 ward profile.</p>
+    <form id="search">
+      <input id="address" name="address" autocomplete="street-address" placeholder="100 Queen Street West" required>
+      <button type="submit">Search</button>
+    </form>
+    <p class="status" id="status" role="status"></p>
+    <div id="choices"></div>
+    <section id="result"></section>
+    <p class="note">Ward shapes are the City of Toronto wards in longitude and latitude. Profile numbers are from the 2021 Census ward profiles. Dwelling counts here are census homes, not the eligible-home counts used for flood-request rates.</p>
+  </main>
+  <script>
+    const statusEl = document.querySelector("#status");
+    const choicesEl = document.querySelector("#choices");
+    const resultEl = document.querySelector("#result");
+    const input = document.querySelector("#address");
+    let wards = [];
+    let profiles = {};
+
+    const number = new Intl.NumberFormat("en-CA");
+    const format = (value) => value == null ? "—" : number.format(value);
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function pointInRing(lon, lat, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const crosses = (yi > lat) !== (yj > lat);
+        if (crosses && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    function pointInGeometry(lon, lat, geometry) {
+      const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+      return polygons.some((polygon) => {
+        if (!pointInRing(lon, lat, polygon[0])) return false;
+        return !polygon.slice(1).some((hole) => pointInRing(lon, lat, hole));
+      });
+    }
+
+    function wardAt(lon, lat) {
+      return wards.find((ward) => pointInGeometry(lon, lat, ward.geometry)) || null;
+    }
+
+    function labelFor(feature) {
+      const props = feature.properties || {};
+      const street = [props.housenumber, props.street].filter(Boolean).join(" ");
+      const place = props.name && props.name !== street ? props.name : street;
+      const area = props.district || props.city || props.state || "";
+      return [place, area].filter(Boolean).join(", ") || "Unnamed place";
+    }
+
+    function showWard(feature) {
+      const [lon, lat] = feature.geometry.coordinates;
+      const ward = wardAt(lon, lat);
+      choicesEl.innerHTML = "";
+      if (!ward) {
+        setStatus("That place is outside Toronto's 25 wards.");
+        resultEl.innerHTML = "";
+        return;
+      }
+      const profile = profiles[String(ward.number)] || {};
+      const houses = ["single_detached", "semi_detached", "row_house", "duplex"]
+        .reduce((sum, key) => sum + (profile[key] || 0), 0);
+      setStatus(labelFor(feature));
+      resultEl.innerHTML = `
+        <article class="card">
+          <h2>Ward ${ward.number} — ${ward.name}</h2>
+          <p class="meta">2021 Census</p>
+          <dl>
+            <dt>Population</dt><dd>${format(profile.population)}</dd>
+            <dt>Median age</dt><dd>${profile.median_age ?? "—"}</dd>
+            <dt>Occupied dwellings</dt><dd>${format(profile.dwellings)}</dd>
+            <dt>Houses, semis, row houses, and duplexes</dt><dd>${format(houses)}</dd>
+            <dt>Owned</dt><dd>${format(profile.owned)}</dd>
+            <dt>Rented</dt><dd>${format(profile.rented)}</dd>
+          </dl>
+        </article>`;
+    }
+
+    function showChoices(features) {
+      resultEl.innerHTML = "";
+      if (features.length === 1) {
+        showWard(features[0]);
+        return;
+      }
+      setStatus("Choose the matching address.");
+      choicesEl.innerHTML = features.map((feature, index) =>
+        `<button class="choice" type="button" data-index="${index}">${labelFor(feature)}</button>`
+      ).join("");
+      choicesEl.querySelectorAll(".choice").forEach((button) => {
+        button.addEventListener("click", () => showWard(features[Number(button.dataset.index)]));
+      });
+    }
+
+    document.querySelector("#search").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const query = input.value.trim();
+      choicesEl.innerHTML = "";
+      resultEl.innerHTML = "";
+      setStatus("Looking up that address…");
+      try {
+        const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Search failed.");
+        const features = (data.features || []).filter((feature) => {
+          const [lon, lat] = feature.geometry.coordinates;
+          return lon > -79.7 && lon < -79.05 && lat > 43.55 && lat < 43.9;
+        });
+        if (!features.length) {
+          setStatus("No Toronto address matched that search.");
+          return;
+        }
+        showChoices(features);
+      } catch (error) {
+        setStatus(error.message || "Search failed. Start serve.py and open this page from it.");
+      }
+    });
+
+    Promise.all([
+      fetch("data/city-wards-4326.geojson").then((response) => response.json()),
+      fetch("data/ward-profiles-2021.json").then((response) => response.json()),
+    ]).then(([geo, profileFile]) => {
+      wards = geo.features.map((feature) => ({
+        number: Number(feature.properties.AREA_SHORT_CODE),
+        name: feature.properties.AREA_NAME,
+        geometry: feature.geometry,
+      }));
+      profiles = profileFile.wards;
+    }).catch(() => {
+      setStatus("The ward files did not load. Open this page from serve.py.");
+    });
+  </script>
+</body>
+</html>
