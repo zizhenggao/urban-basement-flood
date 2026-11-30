@@ -6,6 +6,8 @@ Loads one or more yearly 311 extracts, keeps the service types in
 2022 and "Completed" from 2022 on. Each bar is requests per 1,000
 eligible homes. Eligible homes are properties with a flood-protection
 device plus properties without one, from the June 2025 ward profiles.
+Street types and sewer-main backups are drawn as on-street overflow.
+A blocked sewer service line is drawn as a home block.
 
 Winter is December–February, spring March–May, summer June–August,
 and fall September–November. December is grouped with January and
@@ -39,6 +41,14 @@ SEASON_BY_MONTH = {
     11: "Fall",
 }
 SEASONS = ["Winter", "Spring", "Summer", "Fall"]
+DISPLAY_NAME = {
+    "Catch Basin - Blocked / Flooding": "On street overflow (city's responsibility)",
+    "Catch basin (Storm) - Overflowing": "On street overflow (city's responsibility)",
+    "Maintenance Hole - Overflowing": "On street overflow (city's responsibility)",
+    "Road Water Ponding": "On street overflow (city's responsibility)",
+    "Sewer main-Backup": "On street overflow (city's responsibility)",
+    "Sewer Service Line-Blocked": "Home block (property's responsibility)",
+}
 COLORS = ["#4C78A8", "#F58518", "#54A24B", "#E45756", "#72B7B2", "#B279A2"]
 REQUEST_COLUMNS = ["Creation Date", "Status", "Ward", "Service Request Type"]
 RATE_LABEL = "Requests per 1,000 eligible homes"
@@ -147,10 +157,17 @@ def load_requests(paths, labels_path):
     if requests.empty:
         raise SystemExit("No finished requests matched the label list.")
 
+    requests["Service Request Type"] = requests["Service Request Type"].replace(DISPLAY_NAME)
+    grouped_types = []
+    for name in request_types:
+        display = DISPLAY_NAME.get(name, name)
+        if display not in grouped_types:
+            grouped_types.append(display)
+
     created = pd.to_datetime(requests["Creation Date"])
     requests["month"] = created.dt.month
     requests["season"] = requests["month"].map(SEASON_BY_MONTH)
-    return requests, request_types
+    return requests, grouped_types
 
 
 def plot_seasons(requests, request_types, homes, output):
@@ -190,7 +207,7 @@ def plot_seasons(requests, request_types, homes, output):
         handles,
         legend_labels,
         loc="upper center",
-        ncol=3,
+        ncol=2,
         frameon=False,
         bbox_to_anchor=(0.5, 1.02),
     )
@@ -267,7 +284,7 @@ def plot_seasons_by_year(requests, request_types, homes, output):
         handles,
         legend_labels,
         loc="upper center",
-        ncol=3,
+        ncol=2,
         frameon=False,
         bbox_to_anchor=(0.5, 1.005),
     )
