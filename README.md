@@ -42,7 +42,7 @@ December belongs to the next year's winter. Winter 2020 is December 2019 through
 From `311 service request/Dashboard/`:
 
 ```bash
-python3 -m pip install pandas matplotlib
+python3 -m pip install -r ../../requirements.txt
 python3 plot_flood_requests_by_season.py SR2019.csv SR2020.csv SR2021.csv SR2022.csv SR2023.csv SR2024.csv SR2025.csv SR2026.csv -o flood_requests_by_season.png
 python3 plot_flood_requests_by_season.py SR2019.csv SR2020.csv SR2021.csv SR2022.csv SR2023.csv SR2024.csv SR2025.csv SR2026.csv --by-year -o flood_requests_by_ward_season_year.png
 ```
