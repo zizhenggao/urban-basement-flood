@@ -1,6 +1,6 @@
 # 311 flooding dashboard
 
-Seasonal counts of finished Toronto 311 flooding requests, one panel per ward. The charts are in `311 service request/Dashboard/`.
+Seasonal rates of finished Toronto 311 flooding requests, one panel per ward. The charts are in `311 service request/Dashboard/`. Each bar is requests per 1,000 eligible homes.
 
 The same requests are on the live map: [stopthefloods.com](https://zizhenggao.github.io/urban-basement-flood/).
 
@@ -31,6 +31,14 @@ Bars run left to right as spring, summer, fall, winter.
 | Winter | December–February |
 
 December belongs to the next year's winter. Winter 2020 is December 2019 through February 2020.
+
+## Why the numbers are per 1,000 homes
+
+A ward with more houses will file more 311 calls even when each house is equally likely to flood. The raw count mostly shows how big the ward is. The rate shows how common the problem is.
+
+Eligible homes are the low-rise houses that can flood and can get a city flood-protection device: single-family homes, duplexes, and triplexes. Those counts come from the June 2025 Basement Flooding Protection Program summary (`policy context/Basement Flooding Protection Program Summary .pdf`). A home with a device and a home without one are added together. Ward 13 has about 3,400 of these homes. Ward 25 has about 21,900.
+
+Dividing by that number and multiplying by 1,000 answers: for every 1,000 of these homes, how many flooding requests were finished? A smaller ward can then rank above a larger one when flooding is more common there. The same June 2025 home count is used for every season from 2019 through 2026.
 
 ## Charts
 
