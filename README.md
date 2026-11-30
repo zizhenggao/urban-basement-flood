@@ -2,9 +2,9 @@
 
 Seasonal counts of finished Toronto 311 flooding requests, one panel per ward. The charts are in `311 service request/Dashboard/`.
 
-The same requests are on the live map: [Stop the Flood](https://zizhenggao.github.io/urban-basement-flood/).
+The same requests are on the live map: [stopthefloods.com](https://zizhenggao.github.io/urban-basement-flood/).
 
-[![Stop the Flood map of finished 311 flooding requests by ward](docs/site-preview.png)](https://zizhenggao.github.io/urban-basement-flood/)
+[![stopthefloods.com map of finished 311 flooding requests by ward](docs/site-preview.png)](https://zizhenggao.github.io/urban-basement-flood/)
 
 The notebook `311_SR_dashboard.ipynb` runs both charts for 2019 through November 2026. The script behind them is `plot_flood_requests_by_season.py`.
 
