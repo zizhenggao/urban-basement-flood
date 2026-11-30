@@ -17,7 +17,7 @@ for candidate in python3.12 python3.11 python3.10 python3; do
 done
 [ -n "$PYTHON" ] || fail "Python 3.10 or newer is needed. Install it from https://www.python.org/downloads/"
 command -v node >/dev/null 2>&1 || fail "Node.js 18 or newer is needed. Install it from https://nodejs.org/"
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18)' || fail "Node.js 18 or newer is needed (found $(node --version))."
+node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)' || fail "Node.js 18 or newer is needed (found $(node --version))."
 command -v ollama >/dev/null 2>&1 || fail "Ollama is needed. Install it from https://ollama.com/download and run this script again."
 [ -d "policy context" ] || fail "The folder 'policy context' is missing. Run: git pull"
 echo "    python: $($PYTHON --version), node: $(node --version), ollama: found"
