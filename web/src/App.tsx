@@ -13,6 +13,7 @@ export default function App() {
   const [wards, setWards] = useState<Ward[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
   const [about, setAbout] = useState(false);
   const [tab, setTab] = useState<Tab>("map");
   const [flood, setFlood] = useState<FloodRequests | null>(null);
@@ -85,13 +86,25 @@ export default function App() {
           hidden={tab !== "map"}
         >
           {wards ? (
-            <MapPane wards={wards} stats={stats} pinned={pinned} onPin={setPinned} />
+            <MapPane
+              wards={wards}
+              stats={stats}
+              pinned={pinned}
+              onPin={(id) => {
+                setPinned(id);
+                setPlace(null);
+              }}
+              onPlace={(id, label) => {
+                setPinned(id);
+                setPlace(label);
+              }}
+            />
           ) : (
             <section className="mapcol" aria-label="Flooding service requests map">
               {error ? <div className="errbox">{error}</div> : <div className="note">Loading wards…</div>}
             </section>
           )}
-          <WardPanel ward={selected} wardCount={wards?.length ?? 25} data={flood} stats={stats} error={floodError} />
+          <WardPanel ward={selected} place={place} wardCount={wards?.length ?? 25} data={flood} stats={stats} error={floodError} />
         </div>
         {/* The chat stays mounted while hidden, so the conversation is not lost when switching tabs. */}
         {SHOW_AGENT && (
