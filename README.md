@@ -37,6 +37,14 @@ December belongs to the next year's winter. Winter 2020 is December 2019 through
 - **By ward and season** pools every year into four bars. One small panel per ward.
 - **By ward, season, and year** (`--by-year`) gives each ward its own row, with a bar for each season of each year.
 
+## Data sources
+
+- **311 requests.** [311 Service Requests – Customer Initiated](https://open.toronto.ca/dataset/311-service-requests-customer-initiated/). The chart files are `SR2019.csv` through `SR2026.csv`. The live map uses the same finished requests, through 31 October 2026.
+- **Ward boundaries.** [City Wards](https://open.toronto.ca/dataset/city-wards/), the current 25-ward model. The map drawing is a simplified outline. Address search uses the longitude-and-latitude boundaries in `web/public/city-wards-4326.geojson` and `ward-address-search/data/city-wards-4326.geojson`.
+- **Ward profiles.** [Ward Profiles, 25 Ward Model](https://open.toronto.ca/dataset/ward-profiles-25-ward-model/). The 2021 census counts in `ward-address-search` come from `2023-wardprofiles-2011-2021-censusdata.xlsx`. Those are census homes, not the flood-request counts.
+- **Address lookup.** A typed address is located with the [Esri World Geocoding Service](https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer), then matched to the ward boundary that contains that point.
+- **Licence.** The City of Toronto files are used under the [Open Government Licence – Toronto](https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/).
+
 ## Run
 
 From `311 service request/Dashboard/`:
