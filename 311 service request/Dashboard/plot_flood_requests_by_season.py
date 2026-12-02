@@ -7,7 +7,7 @@ Loads one or more yearly 311 extracts, keeps the service types in
 
 Winter is December–February, spring March–May, summer June–August,
 and fall September–November. December is grouped with January and
-February of the same file year.
+February of the following year, so winter 2020 is Dec 2019–Feb 2020.
 
 Example:
     python3 plot_flood_requests_by_season.py SR2019.csv SR2020.csv
@@ -36,7 +36,15 @@ SEASON_BY_MONTH = {
     10: "Fall",
     11: "Fall",
 }
-SEASONS = ["Winter", "Spring", "Summer", "Fall"]
+SEASONS = ["Spring", "Summer", "Fall", "Winter"]
+DISPLAY_NAME = {
+    "Catch Basin - Blocked / Flooding": "On street overflow (city's responsibility)",
+    "Catch basin (Storm) - Overflowing": "On street overflow (city's responsibility)",
+    "Maintenance Hole - Overflowing": "On street overflow (city's responsibility)",
+    "Road Water Ponding": "On street overflow (city's responsibility)",
+    "Sewer main-Backup": "On street overflow (city's responsibility)",
+    "Sewer Service Line-Blocked": "Home block (property's responsibility)",
+}
 COLORS = ["#4C78A8", "#F58518", "#54A24B", "#E45756", "#72B7B2", "#B279A2"]
 REQUEST_COLUMNS = ["Creation Date", "Status", "Ward", "Service Request Type"]
 
@@ -110,10 +118,17 @@ def load_requests(paths, labels_path):
     if requests.empty:
         raise SystemExit("No finished requests matched the label list.")
 
+    requests["Service Request Type"] = requests["Service Request Type"].replace(DISPLAY_NAME)
+    grouped_types = []
+    for name in request_types:
+        display = DISPLAY_NAME.get(name, name)
+        if display not in grouped_types:
+            grouped_types.append(display)
+
     created = pd.to_datetime(requests["Creation Date"])
     requests["month"] = created.dt.month
     requests["season"] = requests["month"].map(SEASON_BY_MONTH)
-    return requests, request_types
+    return requests, grouped_types
 
 
 def plot_seasons(requests, request_types, output):
@@ -152,7 +167,7 @@ def plot_seasons(requests, request_types, output):
         handles,
         legend_labels,
         loc="upper center",
-        ncol=3,
+        ncol=2,
         frameon=False,
         bbox_to_anchor=(0.5, 1.02),
     )
@@ -165,12 +180,14 @@ def plot_seasons(requests, request_types, output):
     plt.close(fig)
 
 
-SEASON_TICKS = ["W", "Sp", "Su", "F"]
+SEASON_TICKS = ["Sp", "Su", "F", "W"]
 
 
 def plot_seasons_by_year(requests, request_types, output):
     requests = requests.copy()
-    requests["year"] = pd.to_datetime(requests["Creation Date"]).dt.year
+    created = pd.to_datetime(requests["Creation Date"])
+    # December belongs with January and February of the next calendar year.
+    requests["year"] = created.dt.year + (created.dt.month == 12).astype(int)
     years = list(range(int(requests["year"].min()), int(requests["year"].max()) + 1))
     counts = (
         requests.groupby(["Ward", "year", "season", "Service Request Type"])
@@ -228,7 +245,7 @@ def plot_seasons_by_year(requests, request_types, output):
         handles,
         legend_labels,
         loc="upper center",
-        ncol=3,
+        ncol=2,
         frameon=False,
         bbox_to_anchor=(0.5, 1.005),
     )
