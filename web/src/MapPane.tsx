@@ -1,5 +1,6 @@
 import { useState } from "react";
 import geo from "./geo.json";
+import AddressSearch from "./AddressSearch";
 import type { Ward } from "./api";
 import { colorForValue } from "./colors";
 import type { RequestStats } from "./requests";
@@ -10,12 +11,13 @@ type Props = {
   stats: RequestStats | null;
   pinned: number | null;
   onPin: (id: number | null) => void;
+  onPlace: (id: number, label: string) => void;
 };
 
 const NO_DATA_FILL = "#DDE4EA";
 const n = (value: number) => value.toLocaleString("en-CA");
 
-export default function MapPane({ wards, stats, pinned, onPin }: Props) {
+export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const byId = new Map(wards.map((w) => [w.ward_id, w]));
   const pinnedShape = geo.wards.find((g) => g.id === pinned);
@@ -28,7 +30,7 @@ export default function MapPane({ wards, stats, pinned, onPin }: Props) {
           <h1 className="h" style={{ fontSize: 22 }}>Flooding service requests by ward</h1>
           <div style={{ fontSize: 14, color: "#4B5D6F" }}>
             311 flooding requests marked as done in Toronto's 25 wards, 2019 to October 2026. Colour shows the total; the label is
-            the ward number. Click or tap a ward to see its requests by season and year.
+            the ward number. Search for an address, or click a ward, to see that ward's requests by season and year.
           </div>
         </div>
         <div style={{ width: 280, maxWidth: "100%" }}>
@@ -55,6 +57,8 @@ export default function MapPane({ wards, stats, pinned, onPin }: Props) {
           </div>
         </div>
       </div>
+
+      <AddressSearch onFound={onPlace} />
 
       <div className="pane">
         <div className="stage">

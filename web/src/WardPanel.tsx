@@ -196,13 +196,14 @@ function Note({ data }: { data: FloodRequests }) {
 
 type Props = {
   ward: Ward | undefined;
+  place: string | null;
   wardCount: number;
   data: FloodRequests | null;
   stats: RequestStats | null;
   error: string | null;
 };
 
-export default function WardPanel({ ward, wardCount, data, stats, error }: Props) {
+export default function WardPanel({ ward, place, wardCount, data, stats, error }: Props) {
   let body: JSX.Element;
 
   if (error) {
@@ -213,7 +214,7 @@ export default function WardPanel({ ward, wardCount, data, stats, error }: Props
     body = (
       <>
         <p style={{ margin: "0 0 8px", fontSize: 15 }}>
-          Click a ward on the map to see its flooding requests by season and by year.
+          Search for an address, or click a ward, to see that ward's flooding requests by season and by year.
         </p>
         <div className="lab">Request types</div>
         <Legend types={data.types} />
@@ -324,6 +325,7 @@ export default function WardPanel({ ward, wardCount, data, stats, error }: Props
                 Ward {ward.ward_id} {ward.ward_name}
               </div>
               <div style={{ fontSize: 13, color: "#4B5D6F" }}>
+                {place ? `${place} is in this ward. ` : ""}
                 {total != null
                   ? `${n(total)} requests, ${firstYear}–${lastYear} · #${rank} of ${wardCount}`
                   : "Loading flooding requests…"}
