@@ -65,18 +65,56 @@ async function fail(res: Response): Promise<never> {
   throw new Error(detail);
 }
 
+const LOCAL_ONLY =
+  "This page shows the ward map. Questions run on your computer: python -m uvicorn api.main:app";
+
 export async function getWards(): Promise<Ward[]> {
-  const res = await fetch("/api/wards");
+  try {
+    const res = await fetch("/api/wards");
+    if (res.ok) return res.json();
+  } catch {
+    /* published site has no API; use the snapshot written at build time */
+  }
+  const res = await fetch(`${import.meta.env.BASE_URL}wards.json`);
   if (!res.ok) return fail(res);
   return res.json();
 }
 
+// Written by "311 service request/Dashboard/build_flood_requests_json.py".
+// wards[id][yearIndex][seasonIndex][typeIndex] is a count of finished requests.
+export type FloodRequests = {
+  source: string;
+  filter: string;
+  through: string;
+  years: number[];
+  seasons: string[];
+  types: string[];
+  total: number;
+  wards: Record<string, number[][][]>;
+};
+
+export async function getFloodRequests(): Promise<FloodRequests> {
+  const res = await fetch(`${import.meta.env.BASE_URL}flood_requests.json`);
+  if (!res.ok) return fail(res);
+  // A missing file can come back as the page itself, so check before parsing.
+  if (!(res.headers.get("content-type") ?? "").includes("json")) {
+    throw new Error("The flooding-request data is missing. Run build_flood_requests_json.py.");
+  }
+  return res.json();
+}
+
 export async function ask(question: string, model: string): Promise<AskResponse> {
-  const res = await fetch("/api/ask", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, model }),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, model }),
+    });
+  } catch {
+    throw new Error(LOCAL_ONLY);
+  }
+  if (res.status === 404) throw new Error(LOCAL_ONLY);
   if (!res.ok) return fail(res);
   return res.json();
 }
