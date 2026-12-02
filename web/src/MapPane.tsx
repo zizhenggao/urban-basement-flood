@@ -2,8 +2,8 @@ import { useState } from "react";
 import geo from "./geo.json";
 import AddressSearch from "./AddressSearch";
 import type { Ward } from "./api";
-import { colorForValue } from "./colors";
-import type { RequestStats } from "./requests";
+import { BLUE_GRADIENT, colorForValue } from "./colors";
+import { formatRate, type RequestStats } from "./requests";
 
 type Props = {
   wards: Ward[];
@@ -27,10 +27,11 @@ export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props)
     <section className="mapcol" aria-label="Flooding service requests map">
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "8px 20px" }}>
         <div style={{ flex: 1, minWidth: 240 }}>
-          <h1 className="h" style={{ fontSize: 22 }}>Flooding service requests by ward</h1>
+          <h1 className="h" style={{ fontSize: 22 }}>Flooding service requests per 1,000 homes, by ward</h1>
           <div style={{ fontSize: 14, color: "#4B5D6F" }}>
-            311 flooding requests marked as done in Toronto's 25 wards, 2019 to October 2026. Colour shows the total; the label is
-            the ward number. Search for an address, or click a ward, to see that ward's requests by season and year.
+            311 flooding requests marked as done in Toronto's 25 wards{stats ? `, ${stats.period}` : ""}, per 1,000 eligible
+            homes. Darker blue means more requests; the label is the ward number. Search for an address, or click a ward, to see
+            that ward's requests by season and year.
           </div>
         </div>
         <div style={{ width: 280, maxWidth: "100%" }}>
@@ -38,22 +39,25 @@ export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props)
             style={{
               height: 14,
               borderRadius: 4,
-              background: "linear-gradient(90deg, #B2182B, #EF8A62, #FDDBC7, #F2F2F2, #D1E5F0, #67A9CF, #2166AC)",
+              background: BLUE_GRADIENT,
+              border: "1px solid #C6D2DB",
             }}
             aria-hidden="true"
           />
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, fontWeight: 600, marginTop: 3 }}>
             <span>
-              Highest service requests
-              {stats && <span style={{ display: "block", fontWeight: 400 }}>{n(stats.max)}</span>}
+              Lowest service requests
+              {stats && <span style={{ display: "block", fontWeight: 400 }}>{formatRate(stats.min)}</span>}
             </span>
             <span style={{ textAlign: "right" }}>
-              Lowest service requests
-              {stats && <span style={{ display: "block", fontWeight: 400 }}>{n(stats.min)}</span>}
+              Highest service requests
+              {stats && <span style={{ display: "block", fontWeight: 400 }}>{formatRate(stats.max)}</span>}
             </span>
           </div>
           <div className="note" style={{ marginTop: 4 }}>
-            {stats ? "More requests does not mean more risk: some wards report less." : "Loading flooding requests…"}
+            {stats
+              ? `Requests per ${n(stats.per)} eligible homes. More requests does not mean more risk: some wards report less.`
+              : "Loading flooding requests…"}
           </div>
         </div>
       </div>
@@ -67,7 +71,7 @@ export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props)
             width="100%"
             height="100%"
             role="img"
-            aria-label="Toronto wards coloured from red for the most flooding service requests to blue for the fewest. Each ward is labelled with its ward number."
+            aria-label="Toronto wards coloured from white for the fewest flooding service requests per 1,000 eligible homes to deep blue for the most. Each ward is labelled with its ward number."
             style={{ display: "block", overflow: "visible" }}
           >
             <path d={geo.lake} fill="#DCEEF3" aria-hidden="true" />
@@ -75,20 +79,21 @@ export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props)
               const w = byId.get(g.id);
               if (!w) return null;
               const total = stats?.totals.get(g.id);
+              const rate = stats?.rates.get(g.id);
               const rank = stats?.ranks.get(g.id);
               return (
                 <path
                   key={g.id}
                   className="m"
                   d={g.d}
-                  fill={stats && total != null ? colorForValue(total, stats.min, stats.max) : NO_DATA_FILL}
+                  fill={stats && rate != null ? colorForValue(rate, stats.min, stats.max) : NO_DATA_FILL}
                   onClick={() => onPin(pinned === g.id ? null : g.id)}
                   onMouseEnter={() => setHover(g.id)}
                   onMouseLeave={() => setHover(null)}
                 >
                   <title>
-                    {total != null
-                      ? `Ward ${w.ward_id} ${w.ward_name}, ${n(total)} flooding requests, #${rank} of ${wards.length}`
+                    {rate != null && total != null
+                      ? `Ward ${w.ward_id} ${w.ward_name}, ${formatRate(rate)} flooding requests per 1,000 homes (${n(total)} requests), #${rank} of ${wards.length}`
                       : `Ward ${w.ward_id} ${w.ward_name}`}
                   </title>
                 </path>

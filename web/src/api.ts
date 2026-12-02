@@ -91,6 +91,10 @@ export type FloodRequests = {
   types: string[];
   total: number;
   wards: Record<string, number[][][]>;
+  /** Eligible homes per ward (June 2025). The page divides the counts by these. */
+  homes: Record<string, number>;
+  /** The rate is requests per this many eligible homes (1,000). */
+  per: number;
 };
 
 export async function getFloodRequests(): Promise<FloodRequests> {
