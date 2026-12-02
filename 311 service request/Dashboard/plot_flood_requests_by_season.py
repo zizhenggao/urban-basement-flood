@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Stacked seasonal counts of finished flooding requests, one panel per ward.
+"""Stacked seasonal rates of finished flooding requests, one panel per ward.
 
 Loads one or more yearly 311 extracts, keeps the service types in
 311_SR_label_to_keep.csv, and writes a PNG. Status is "Closed" before
-2022 and "Completed" from 2022 on.
+2022 and "Completed" from 2022 on. Each bar is requests per 1,000
+eligible homes. Eligible homes are properties with a flood-protection
+device plus properties without one, from the June 2025 ward profiles.
+Street types and sewer-main backups are drawn as on-street overflow.
+A blocked sewer service line is drawn as a home block.
 
 Winter is December–February, spring March–May, summer June–August,
 and fall September–November. December is grouped with January and
@@ -47,6 +51,7 @@ DISPLAY_NAME = {
 }
 COLORS = ["#4C78A8", "#F58518", "#54A24B", "#E45756", "#72B7B2", "#B279A2"]
 REQUEST_COLUMNS = ["Creation Date", "Status", "Ward", "Service Request Type"]
+RATE_LABEL = "Requests per 1,000 eligible homes"
 
 
 def parse_args():
@@ -76,6 +81,12 @@ def parse_args():
         action="store_true",
         help="Draw one chart per ward, with a bar for each season of each year.",
     )
+    parser.add_argument(
+        "--homes",
+        type=Path,
+        default=here.parents[1] / "future development material" / "outputs" / "ward_index.csv",
+        help="Ward index with eligible_homes parsed from the BFPP summary PDF.",
+    )
     args = parser.parse_args()
     if not args.files:
         args.files = [here / "SR2019.csv", here / "SR2020.csv"]
@@ -84,6 +95,34 @@ def parse_args():
 
 def ward_number(name):
     return int(name.rsplit("(", 1)[1].rstrip(")"))
+
+
+def load_eligible_homes(path):
+    if not path.exists():
+        raise SystemExit(f"File not found: {path}")
+    stock = pd.read_csv(path, usecols=["ward_id", "eligible_homes"])
+    homes = stock.set_index("ward_id")["eligible_homes"]
+    if homes.isna().any() or (homes <= 0).any():
+        raise SystemExit(f"{path} is missing a positive eligible_homes count.")
+    return homes
+
+
+def requests_per_thousand(counts, homes):
+    rates = counts.astype(float)
+    missing = sorted(
+        {
+            ward
+            for ward in rates.index.get_level_values("Ward").unique()
+            if ward_number(ward) not in homes.index
+        }
+    )
+    if missing:
+        names = ", ".join(missing)
+        raise SystemExit(f"No eligible-home count for: {names}")
+    scale = rates.index.get_level_values("Ward").map(
+        lambda name: 1000 / homes.loc[ward_number(name)]
+    )
+    return rates.mul(scale, axis=0)
 
 
 def read_requests(path):
@@ -131,12 +170,13 @@ def load_requests(paths, labels_path):
     return requests, grouped_types
 
 
-def plot_seasons(requests, request_types, output):
-    season_counts = (
+def plot_seasons(requests, request_types, homes, output):
+    season_counts = requests_per_thousand(
         requests.groupby(["Ward", "season", "Service Request Type"])
         .size()
         .unstack("Service Request Type", fill_value=0)
-        .reindex(columns=request_types, fill_value=0)
+        .reindex(columns=request_types, fill_value=0),
+        homes,
     )
     wards = sorted(requests["Ward"].dropna().unique(), key=ward_number)
 
@@ -171,9 +211,9 @@ def plot_seasons(requests, request_types, output):
         frameon=False,
         bbox_to_anchor=(0.5, 1.02),
     )
-    fig.suptitle("Finished flooding requests by ward and season", y=1.06)
+    fig.suptitle("Finished flooding requests per 1,000 eligible homes", y=1.06)
     fig.supxlabel("Season")
-    fig.supylabel("Number of requests")
+    fig.supylabel(RATE_LABEL)
     fig.tight_layout()
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=150, bbox_inches="tight")
@@ -183,17 +223,18 @@ def plot_seasons(requests, request_types, output):
 SEASON_TICKS = ["Sp", "Su", "F", "W"]
 
 
-def plot_seasons_by_year(requests, request_types, output):
+def plot_seasons_by_year(requests, request_types, homes, output):
     requests = requests.copy()
     created = pd.to_datetime(requests["Creation Date"])
     # December belongs with January and February of the next calendar year.
     requests["year"] = created.dt.year + (created.dt.month == 12).astype(int)
     years = list(range(int(requests["year"].min()), int(requests["year"].max()) + 1))
-    counts = (
+    counts = requests_per_thousand(
         requests.groupby(["Ward", "year", "season", "Service Request Type"])
         .size()
         .unstack("Service Request Type", fill_value=0)
-        .reindex(columns=request_types, fill_value=0)
+        .reindex(columns=request_types, fill_value=0),
+        homes,
     )
     slots = pd.MultiIndex.from_product([years, SEASONS], names=["year", "season"])
     wards = sorted(requests["Ward"].dropna().unique(), key=ward_number)
@@ -249,8 +290,11 @@ def plot_seasons_by_year(requests, request_types, output):
         frameon=False,
         bbox_to_anchor=(0.5, 1.005),
     )
-    fig.suptitle("Finished flooding requests by ward, season, and year", y=1.02)
-    fig.supylabel("Number of requests")
+    fig.suptitle(
+        "Finished flooding requests per 1,000 eligible homes, by ward, season, and year",
+        y=1.02,
+    )
+    fig.supylabel(RATE_LABEL)
     fig.tight_layout()
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=120, bbox_inches="tight")
@@ -260,10 +304,11 @@ def plot_seasons_by_year(requests, request_types, output):
 def main():
     args = parse_args()
     requests, request_types = load_requests(args.files, args.labels)
+    homes = load_eligible_homes(args.homes)
     if args.by_year:
-        plot_seasons_by_year(requests, request_types, args.output)
+        plot_seasons_by_year(requests, request_types, homes, args.output)
     else:
-        plot_seasons(requests, request_types, args.output)
+        plot_seasons(requests, request_types, homes, args.output)
     sources = ", ".join(path.name for path in args.files)
     print(f"{len(requests):,} finished flooding requests from {sources}")
     print(f"Saved {args.output.resolve()}")
