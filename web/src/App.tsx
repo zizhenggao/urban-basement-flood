@@ -114,7 +114,7 @@ export default function App() {
         )}
       </main>
 
-      {about && <About onClose={() => setAbout(false)} />}
+      {about && <About onClose={() => setAbout(false)} data={flood} />}
     </div>
   );
 }

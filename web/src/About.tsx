@@ -1,7 +1,11 @@
 // The text of "About and limits". It describes what the page shows today: the map and the
-// charts of finished 311 flooding requests. The Outreach agent is hidden, so it is not
-// mentioned here. When the agent comes back, write its description again (the old one said
+// charts of 311 flooding requests per 1,000 eligible homes. The Outreach agent is hidden, so
+// it is not mentioned here. The period and the last date come from the data, so they never go
+// stale. When the agent comes back, write its description again (the old one said
 // "machine learning", which is wrong: the outreach score is plain arithmetic on ranks).
+import type { FloodRequests } from "./api";
+import { periodLabel } from "./requests";
+
 const LICENCE_URL = "https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/";
 const DATASET_311_URL = "https://open.toronto.ca/dataset/311-service-requests-customer-initiated/";
 const DATASET_WARDS_URL = "https://open.toronto.ca/dataset/city-wards/";
@@ -11,7 +15,16 @@ const list = { margin: "0 0 14px", paddingLeft: 20, fontSize: 14 } as const;
 const heading = { margin: "0 0 6px", fontSize: 16 } as const;
 const paragraph = { margin: "0 0 14px", fontSize: 14 } as const;
 
-export default function About({ onClose }: { onClose: () => void }) {
+// For example "October 31, 2026".
+function throughLabel(data: FloodRequests): string {
+  return new Date(`${data.through}T00:00:00`).toLocaleDateString("en-CA", { dateStyle: "long" });
+}
+
+type Props = { onClose: () => void; data: FloodRequests | null };
+
+export default function About({ onClose, data }: Props) {
+  const period = data ? periodLabel(data) : "the latest 311 files";
+  const through = data ? throughLabel(data) : "the latest 311 files";
   return (
     <div className="drawer">
       <div className="dpanel" role="dialog" aria-label="About and limits">
@@ -20,15 +33,23 @@ export default function About({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>Close</button>
         </div>
         <p style={{ margin: "0 0 14px", padding: "12px 14px", borderRadius: 8, background: "#0B2545", color: "#fff", fontWeight: 600 }}>
-          This map shows how many basement-flooding requests residents made to Toronto's 311 in each ward. It does not
-          predict floods, and it never decides who is eligible for the subsidy.
+          This map shows how many basement-flooding requests residents made to Toronto's 311 in each ward, for every 1,000
+          eligible homes. It does not predict floods, and it never decides who is eligible for the subsidy.
         </p>
 
         <h3 style={heading}>How to read it</h3>
         <p style={paragraph}>
-          Colour shows each ward's total of 311 flooding requests marked as done, from 2019 to October 2026. Red is the most
-          requests and blue the fewest. Click a ward to see its requests by season and by year, stacked by request type.
-          Each ward's charts use their own vertical axis, so read the numbers on the axis when comparing wards.
+          Colour shows each ward's 311 flooding requests marked as done per 1,000 eligible homes, from {period}. The
+          darker the blue, the more requests; white is the fewest. Click a ward to see its requests by season and by year,
+          stacked by request type. December belongs to the next year's winter. Each ward's charts use their own vertical
+          axis, so read the numbers on the axis when comparing wards.
+        </p>
+
+        <h3 style={heading}>Why per 1,000 homes</h3>
+        <p style={paragraph}>
+          A ward with more houses files more 311 requests even when each house is equally likely to flood, so the raw count
+          mostly shows how big the ward is. Dividing by the ward's eligible homes shows how common the problem is. Eligible
+          homes are houses, duplexes and triplexes, and the same June 2025 count is used for every year.
         </p>
 
         <h3 style={heading}>Data sources</h3>
@@ -36,7 +57,7 @@ export default function About({ onClose }: { onClose: () => void }) {
           <li>
             City of Toronto Open Data:{" "}
             <a href={DATASET_311_URL} target="_blank" rel="noreferrer">311 Service Requests – Customer Initiated</a>, yearly
-            files from 2019 to October 2026. Only requests the City marked as done are counted (their status was "Closed"
+            files from {period}. Only requests the City marked as done are counted (their status was "Closed"
             until 2021 and "Completed" from 2022), for six request types: catch basin blocked or flooding, catch basin overflowing, maintenance hole overflowing,
             road water ponding, sewer main backup and sewer service line blocked.
           </li>
@@ -46,12 +67,12 @@ export default function About({ onClose }: { onClose: () => void }) {
             for display).
           </li>
           <li>
-            Background reading: City of Toronto Basement Flooding Protection Program (BFPP) documents, used to understand
-            the program. They are not used in the numbers shown on this map.
-          </li>
-          <li>
             Contains information licensed under the{" "}
             <a href={LICENCE_URL} target="_blank" rel="noreferrer">Open Government Licence – Toronto</a>.
+          </li>
+          <li>
+            City of Toronto Basement Flooding Protection Program (BFPP) summary, June 2025 ward profiles: the count of
+            eligible homes (properties with and without a flood-protection device) that turns each count into a rate.
           </li>
         </ul>
 
@@ -67,13 +88,14 @@ export default function About({ onClose }: { onClose: () => void }) {
             validate. Wards where fewer people report can look safer than they are, so more requests does not mean more risk.
           </li>
           <li>
-            Where people live changes the totals. Wards with more homes receive more requests, and the type of housing
-            (houses or apartments) and the age of the sewers also play a part.
+            The rate is an approximation. It divides by eligible homes (houses, duplexes and triplexes, counted once in
+            June 2025), but requests can come from any building, so wards with many apartment buildings can show high rates.
+            The age of the sewers also plays a part.
           </li>
           <li>
             Only requests marked as done are counted. Cancelled and still-open requests are left out, so the most recent months
-            are undercounted. The data is published monthly, statuses keep changing, and this page uses files up to 31
-            October 2026.
+            are undercounted. The data is published monthly, statuses keep changing, and this page uses files up to{" "}
+            {through}.
           </li>
           <li>A ward total can hide streets with very different conditions.</li>
         </ul>
