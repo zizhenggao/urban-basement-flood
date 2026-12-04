@@ -9,7 +9,23 @@ import { periodLabel } from "./requests";
 const LICENCE_URL = "https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/";
 const DATASET_311_URL = "https://open.toronto.ca/dataset/311-service-requests-customer-initiated/";
 const DATASET_WARDS_URL = "https://open.toronto.ca/dataset/city-wards/";
-const EMAILS = ["afifytarnem@gmail.com", "zizheng.gaoprofessional@gmail.com", "mperezzevallos@gmail.com"];
+const FEEDBACK_EMAIL = "stopthefloodsto@gmail.com";
+
+// The two series of the charts, as DISPLAY_NAME groups them in
+// "311 service request/Dashboard/plot_flood_requests_by_season.py". Keep both in step.
+const REQUEST_GROUPS = [
+  {
+    name: "On street overflow (city's responsibility)",
+    types: [
+      "Catch Basin - Blocked / Flooding",
+      "Catch basin (Storm) - Overflowing",
+      "Maintenance Hole - Overflowing",
+      "Road Water Ponding",
+      "Sewer main-Backup",
+    ],
+  },
+  { name: "Home block (property's responsibility)", types: ["Sewer Service Line-Blocked"] },
+];
 
 const list = { margin: "0 0 14px", paddingLeft: 20, fontSize: 14 } as const;
 const heading = { margin: "0 0 6px", fontSize: 16 } as const;
@@ -25,6 +41,7 @@ type Props = { onClose: () => void; data: FloodRequests | null };
 export default function About({ onClose, data }: Props) {
   const period = data ? periodLabel(data) : "the latest 311 files";
   const through = data ? throughLabel(data) : "the latest 311 files";
+  const [firstYear, secondYear] = data?.years ?? [];
   return (
     <div className="drawer">
       <div className="dpanel" role="dialog" aria-label="About and limits">
@@ -41,8 +58,12 @@ export default function About({ onClose, data }: Props) {
         <p style={paragraph}>
           Colour shows each ward's 311 flooding requests marked as done per 1,000 eligible homes, from {period}. The
           darker the blue, the more requests; white is the fewest. Click a ward to see its requests by season and by year,
-          stacked by request type. December belongs to the next year's winter. Each ward's charts use their own vertical
-          axis, so read the numbers on the axis when comparing wards.
+          stacked by request type. The bars in the charts are requests per 1,000 eligible homes. December belongs to the next
+          year's winter.
+          {secondYear
+            ? ` Winter ${secondYear} is Dec ${firstYear}–Feb ${secondYear}, and Winter ${firstYear} has only Jan–Feb because the data starts in ${firstYear}.`
+            : ""}{" "}
+          Each ward's charts use their own vertical axis, so read the numbers on the axis when comparing wards.
         </p>
 
         <h3 style={heading}>Why per 1,000 homes</h3>
@@ -52,14 +73,23 @@ export default function About({ onClose, data }: Props) {
           homes are houses, duplexes and triplexes, and the same June 2025 count is used for every year.
         </p>
 
+        <h3 style={heading}>Request types</h3>
+        <p style={{ margin: "0 0 6px", fontSize: 14 }}>The charts group six 311 service types into two series:</p>
+        <ul style={list}>
+          {REQUEST_GROUPS.map((group) => (
+            <li key={group.name}>
+              <strong>{group.name}:</strong> {group.types.join("; ")}.
+            </li>
+          ))}
+        </ul>
+
         <h3 style={heading}>Data sources</h3>
         <ul style={list}>
           <li>
             City of Toronto Open Data:{" "}
             <a href={DATASET_311_URL} target="_blank" rel="noreferrer">311 Service Requests – Customer Initiated</a>, yearly
             files from {period}. Only requests the City marked as done are counted (their status was "Closed"
-            until 2021 and "Completed" from 2022), for six request types: catch basin blocked or flooding, catch basin overflowing, maintenance hole overflowing,
-            road water ponding, sewer main backup and sewer service line blocked.
+            until 2021 and "Completed" from 2022), for the six request types listed above.
           </li>
           <li>
             City of Toronto Open Data:{" "}
@@ -103,13 +133,7 @@ export default function About({ onClose, data }: Props) {
         <h3 style={heading}>Send your feedback</h3>
         <p style={{ margin: 0, fontSize: 14 }}>
           Spot an error in a word, a figure or a policy detail? Write to the team at{" "}
-          {EMAILS.map((email, i) => (
-            <span key={email}>
-              <a href={`mailto:${email}`}>{email}</a>
-              {i < EMAILS.length - 2 ? ", " : i === EMAILS.length - 2 ? " or " : ""}
-            </span>
-          ))}
-          .
+          <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
         </p>
       </div>
     </div>

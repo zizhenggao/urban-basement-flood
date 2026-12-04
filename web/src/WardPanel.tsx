@@ -206,15 +206,6 @@ function Legend({ types }: { types: string[] }) {
   );
 }
 
-function Note({ data }: { data: FloodRequests }) {
-  const through = new Date(`${data.through}T00:00:00`).toLocaleDateString("en-CA", { dateStyle: "medium" });
-  return (
-    <p className="note" style={{ margin: "10px 0 0" }}>
-      {data.filter}. Data through {through}. Source: {data.source}.
-    </p>
-  );
-}
-
 type Props = {
   ward: Ward | undefined;
   place: string | null;
@@ -239,7 +230,6 @@ export default function WardPanel({ ward, place, wardCount, data, stats, error }
         </p>
         <div className="lab">Request types</div>
         <Legend types={data.types} />
-        <Note data={data} />
       </>
     );
   } else {
@@ -315,16 +305,10 @@ export default function WardPanel({ ward, place, wardCount, data, stats, error }
               <strong>{`${seasonShort(season)} ${season.toLowerCase()}:`}</strong> {seasonMonths(season)}
             </span>
           ))}
-          . December counts in the next year's winter: Winter {data.years[1]} is Dec {data.years[0]}–Feb {data.years[1]}, and
-          Winter {data.years[0]} has only Jan–Feb because the data starts in {data.years[0]}.
+          . December counts in the next year's winter.
         </div>
-        <p className="note" style={{ margin: "8px 0 0" }}>
-          Bars are requests per {n(per)} eligible homes (houses, duplexes and triplexes, counted in June 2025). Each ward's
-          charts use their own vertical axis, so read the numbers on the axis when comparing wards.
-        </p>
         <div className="lab" style={{ marginTop: 12 }}>Request types</div>
         <Legend types={data.types} />
-        <Note data={data} />
       </>
     );
   }

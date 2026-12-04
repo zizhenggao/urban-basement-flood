@@ -44,8 +44,7 @@ export default function App() {
             <path d="M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3Z" fill="#35C3CC" />
             <path d="M6 20h20" stroke="#0B2545" strokeWidth="2.5" />
           </svg>
-          <span className="h" style={{ color: "#fff", fontSize: 20 }}>stopthefloods.com</span>
-          <span className="hidesm" style={{ color: "#C9D8E4", fontSize: 14 }}>Basement flooding outreach assistant</span>
+          <span className="h" style={{ color: "#fff", fontSize: 20 }}>Stop the Floods</span>
         </div>
         {SHOW_AGENT && (
           <div className="tabs" role="tablist" aria-label="Sections">

@@ -28,11 +28,11 @@ export default function MapPane({ wards, stats, pinned, onPin, onPlace }: Props)
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "8px 20px" }}>
         <div style={{ flex: 1, minWidth: 240 }}>
           <h1 className="h" style={{ fontSize: 22 }}>Flooding service requests per 1,000 homes, by ward</h1>
-          <div style={{ fontSize: 14, color: "#4B5D6F" }}>
-            311 flooding requests marked as done in Toronto's 25 wards{stats ? `, ${stats.period}` : ""}, per 1,000 eligible
-            homes. Darker blue means more requests; the label is the ward number. Search for an address, or click a ward, to see
-            that ward's requests by season and year.
-          </div>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 14, color: "#4B5D6F" }}>
+            <li>311 requests marked as done{stats ? `, ${stats.period}` : ""}, per 1,000 eligible homes.</li>
+            <li>Darker blue = more requests; label = ward number.</li>
+            <li>Search an address or click a ward for its details.</li>
+          </ul>
         </div>
         <div style={{ width: 280, maxWidth: "100%" }}>
           <div
