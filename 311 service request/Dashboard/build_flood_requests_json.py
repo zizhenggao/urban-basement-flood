@@ -15,9 +15,21 @@ That script imports matplotlib, so matplotlib must be installed
 
     python "311 service request/Dashboard/build_flood_requests_json.py"
 
+Rules, the same as the notebook charts (plot_flood_requests_by_season.py):
+
+- Six service types are grouped into two series, in the order load_requests gives.
+- Seasons run Spring, Summer, Fall, Winter.
+- December belongs to the next year's winter, so winter 2020 is Dec 2019 to Feb 2020
+  (and winter 2019 has only January and February, because the data starts in 2019).
+
+The page divides the counts by the eligible homes of each ward to get requests per
+1,000 homes. Eligible homes come from the same file the notebook uses (--homes).
+
 Shape of the JSON:
 
-    "wards": {"1": [year][season][type], ...}
+    "wards": {"1": [year][season][type], ...}    exact counts
+    "homes": {"1": 12345, ...}                   eligible homes per ward (June 2025)
+    "per": 1000
 
 where year follows "years", season follows "seasons" and type follows "types".
 """
@@ -48,7 +60,9 @@ def build_payload(requests, request_types):
     """
     frame = requests.copy()
     frame["ward_id"] = frame["Ward"].map(plots.ward_number)
-    frame["year"] = pd.to_datetime(frame["Creation Date"]).dt.year
+    created = pd.to_datetime(frame["Creation Date"])
+    # December belongs with January and February of the next calendar year.
+    frame["year"] = created.dt.year + (created.dt.month == 12).astype(int)
     years = list(range(int(frame["year"].min()), int(frame["year"].max()) + 1))
     seasons = list(plots.SEASONS)
 
@@ -70,10 +84,16 @@ def build_payload(requests, request_types):
 
 
 def check(payload):
-    """Stop with a clear message if the counts do not add up."""
+    """Stop with a clear message if the counts or the home counts do not add up."""
     ids = sorted(int(key) for key in payload["wards"])
     if ids != WARD_IDS:
         raise SystemExit(f"Expected wards 1 to 25, found {ids}")
+    if "homes" in payload:
+        home_ids = sorted(int(key) for key in payload["homes"])
+        if home_ids != WARD_IDS:
+            raise SystemExit(f"Expected eligible homes for wards 1 to 25, found {home_ids}")
+        if any(n <= 0 for n in payload["homes"].values()):
+            raise SystemExit("Every ward needs a positive eligible-home count.")
     counted = sum(
         n
         for table in payload["wards"].values()
@@ -94,6 +114,12 @@ def parse_args():
         default=ROOT / "web" / "public" / "flood_requests.json",
         help="Where to write the JSON.",
     )
+    parser.add_argument(
+        "--homes",
+        type=Path,
+        default=ROOT / "future development material" / "outputs" / "ward_index.csv",
+        help="Ward index with eligible_homes, the same file the notebook charts use.",
+    )
     return parser.parse_args()
 
 
@@ -103,7 +129,10 @@ def main():
     labels = HERE / "311_SR_label_to_keep.csv"
     requests, request_types = plots.load_requests(paths, labels)
 
+    homes = plots.load_eligible_homes(args.homes)
     payload = build_payload(requests, request_types)
+    payload["homes"] = {str(ward_id): int(homes.loc[ward_id]) for ward_id in WARD_IDS if ward_id in homes.index}
+    payload["per"] = 1000
     check(payload)
 
     # The newest request in the last file, so the page can say where the data stops.
