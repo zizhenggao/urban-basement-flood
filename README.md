@@ -2,7 +2,7 @@
 
 Seasonal rates of finished Toronto 311 flooding requests, one panel per ward. The charts are in `311 service request/Dashboard/`. Each bar is requests per 1,000 eligible homes.
 
-The same requests are on the live map: [stopthefloods.com](https://zizhenggao.github.io/urban-basement-flood/).
+The live map uses the same filters, request groups, season order and rate per 1,000 homes: [stopthefloods.com](https://zizhenggao.github.io/urban-basement-flood/).
 
 [![stopthefloods.com map of finished 311 flooding requests by ward](docs/site-preview.png)](https://zizhenggao.github.io/urban-basement-flood/)
 
@@ -64,3 +64,37 @@ python3 plot_flood_requests_by_season.py SR2019.csv SR2020.csv SR2021.csv SR2022
 ```
 
 With no CSV arguments, the script uses `SR2019.csv` and `SR2020.csv` beside itself. Open `311_SR_dashboard.ipynb` in this folder to draw both charts and show the images.
+
+## Run the web page
+
+The page is in `web/` and needs Node 18 or newer.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. `npm run dev` and `npm run build` first run `web/scripts/build-wards.mjs`, which writes `web/public/wards.json` from `future development material/outputs/ward_index.csv`. That file is generated and not kept in git, so the page does not build if the CSV is moved.
+
+The map colours and the charts come from `web/public/flood_requests.json`, which is kept in git. It holds exact counts per ward, year, season and request type, and the eligible homes of each ward. The page divides one by the other to get requests per 1,000 homes, and it reads seasons and request types by name. Run the script again when new 311 files arrive:
+
+```bash
+python3 "311 service request/Dashboard/build_flood_requests_json.py"
+```
+
+It needs `pandas` and `matplotlib` (see `requirements.txt`). It reuses `load_requests` and `load_eligible_homes` from `plot_flood_requests_by_season.py`, so the page and the notebook use the same filters, groups, season order, December rule and homes. It stops if the counts do not add up.
+
+To see the published version on your computer (GitHub Pages), build it and serve it under the same path. `npm run preview` alone serves from `/` and shows a blank page:
+
+```bash
+cd web
+GITHUB_PAGES=true npm run build
+npx vite preview --base /urban-basement-flood/
+```
+
+Open http://localhost:4173/urban-basement-flood/. The workflow in `.github/workflows/pages.yml` builds and publishes the page on every push to `main`.
+
+Run the tests with `python3 -m pytest -q tests`.
+
+`city-wards-4326.geojson` is in `web/public/` (the address search on the page) and in `ward-address-search/data/` (the standalone tool). The two copies are on purpose; update both if the City publishes new boundaries.
